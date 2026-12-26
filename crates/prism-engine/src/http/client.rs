@@ -38,6 +38,20 @@ pub(crate) struct ClientSpec {
     pub pool_max_idle: usize,
 }
 
+/// Whether requests to `url` go through a proxy. For the system's settings, asked the way
+/// reqwest does.
+pub(crate) fn uses_proxy(proxy: &ProxyConfig, url: &url::Url) -> bool {
+    match proxy {
+        ProxyConfig::None => false,
+        ProxyConfig::Http { .. } | ProxyConfig::Socks5 { .. } => true,
+        ProxyConfig::System => url.as_str().parse().is_ok_and(|uri| {
+            hyper_util::client::proxy::matcher::Matcher::from_system()
+                .intercept(&uri)
+                .is_some()
+        }),
+    }
+}
+
 fn proxy_url(
     url: &str,
     username: &Option<String>,

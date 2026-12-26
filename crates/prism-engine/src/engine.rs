@@ -11,7 +11,7 @@ use crate::hostlimits::{HostLimit, HostLimits};
 use crate::http::remote::RemoteFile;
 use crate::job::{DownloadHandle, JobShared};
 use crate::limiter::RateLimiter;
-use crate::net::NetworkInterface;
+use crate::net::{ListInterfaces, NetworkInterface};
 use crate::progress::ProbeInfo;
 use crate::request::{DownloadRequest, MediaRequest};
 use crate::resume::{ResumeKind, ResumeState};
@@ -29,6 +29,8 @@ pub(crate) struct EngineInner {
     /// Permits the budget semaphore currently represents.
     budget_total: AtomicUsize,
     tls: OnceLock<Result<rustls::ClientConfig, String>>,
+    /// Lists the computer's networks.
+    pub interfaces: ListInterfaces,
 }
 
 impl EngineInner {
@@ -99,6 +101,10 @@ impl Default for Engine {
 impl Engine {
     /// Creates an engine. Configuration values are clamped into sane ranges.
     pub fn new(config: EngineConfig) -> Engine {
+        Self::with_interfaces(config, Arc::new(crate::net::list_interfaces))
+    }
+
+    pub(crate) fn with_interfaces(config: EngineConfig, interfaces: ListInterfaces) -> Engine {
         let config = config.normalized();
         Engine {
             inner: Arc::new(EngineInner {
@@ -112,6 +118,7 @@ impl Engine {
                 tls: OnceLock::new(),
                 config: RwLock::new(Arc::new(config)),
                 update: Mutex::new(()),
+                interfaces,
             }),
         }
     }
@@ -164,10 +171,10 @@ impl Engine {
             .set(host, connections.map(|c| c as usize));
     }
 
-    /// The active network interfaces a download can be spread over (see
+    /// The computer's active networks, which downloads can be sent through (see
     /// [`DownloadRequest::networks`]).
     pub fn networks(&self) -> Result<Vec<NetworkInterface>, EngineError> {
-        crate::net::list_interfaces()
+        (self.inner.interfaces)()
             .map_err(|e| EngineError::network(format!("cannot list network interfaces: {e}")))
     }
 

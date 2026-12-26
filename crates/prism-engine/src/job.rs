@@ -77,7 +77,7 @@ pub(crate) struct JobShared {
     stop_reason: Mutex<Option<StopReason>>,
     pub meta: Mutex<JobMeta>,
     source: Mutex<Option<ProgressSource>>,
-    /// The networks this run is spread over, once they are known.
+    /// The networks this run goes through (HTTP downloads without a proxy).
     networks: Mutex<Option<Arc<NetworkPool>>>,
     final_state: Mutex<Option<ResumeState>>,
     result: watch::Sender<Option<Result<Completed, EngineError>>>,
@@ -155,9 +155,13 @@ impl JobShared {
         self.source.lock().expect("source lock").clone()
     }
 
-    /// Records the networks this run uses (for per-network progress).
-    pub(crate) fn set_networks(&self, pool: Arc<NetworkPool>) {
-        *self.networks.lock().expect("networks lock") = Some(pool);
+    /// Records the networks this run uses, for its progress and [`DownloadHandle::set_networks`].
+    pub(crate) fn set_networks(&self, pool: Option<Arc<NetworkPool>>) {
+        *self.networks.lock().expect("networks lock") = pool;
+    }
+
+    fn networks(&self) -> Option<Arc<NetworkPool>> {
+        self.networks.lock().expect("networks lock").clone()
     }
 
     pub(crate) fn request_stop(&self, reason: StopReason) {
@@ -261,13 +265,7 @@ impl JobShared {
             Some(ProgressSource::Media(m)) => (m.downloaded(), m.views(), m.total_estimate()),
             None => (0, Vec::new(), None),
         };
-        let networks = self
-            .networks
-            .lock()
-            .expect("networks lock")
-            .as_ref()
-            .map(|p| p.snapshot())
-            .unwrap_or_default();
+        let networks = self.networks().map(|p| p.snapshot()).unwrap_or_default();
         let m = self.meta();
         ProgressSnapshot {
             state: m.state,
@@ -299,6 +297,9 @@ impl JobShared {
     ) {
         *self.final_state.lock().expect("final state lock") = final_state;
         crate::parts::release(self.id);
+        if let Some(networks) = self.networks() {
+            networks.close();
+        }
         let state = match &result {
             Ok(_) => DownloadState::Completed,
             Err(EngineError::Paused) => DownloadState::Paused,
@@ -375,6 +376,15 @@ impl DownloadHandle {
     /// Changes the per-download speed limit live (bytes/s, 0 = unlimited).
     pub fn set_speed_limit(&self, bytes_per_sec: u64) {
         self.shared.limiter.set_rate(bytes_per_sec);
+    }
+
+    /// Changes the networks a running download goes through (see
+    /// [`crate::DownloadRequest::networks`]). Connections through a network that isn't chosen
+    /// any more are cut at once.
+    pub fn set_networks(&self, networks: &[String]) {
+        if let Some(pool) = self.shared.networks() {
+            pool.choose(networks);
+        }
     }
 
     /// Current per-download speed limit.

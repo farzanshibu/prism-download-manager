@@ -194,7 +194,7 @@ pub(crate) struct Validators {
 /// Per-download HTTP context shared by its fetchers.
 pub(crate) struct HttpCtx {
     pub spec: ClientSpec,
-    /// The networks the download is spread over; `None` = the default route.
+    /// The networks the download goes through; `None` when a proxy decides that.
     pub networks: Option<Arc<NetworkPool>>,
     pub method: HttpMethod,
     pub body: Option<String>,

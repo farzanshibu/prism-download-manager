@@ -10,13 +10,14 @@ use reqwest::header::{self, HeaderValue};
 use url::Url;
 
 use super::auth::ChallengeAction;
-use super::client::build_client;
+use super::client::{ClientSpec, build_client};
 use super::{
     HttpCtx, SourceRef, Validators, header_string, parse_content_range, parse_unsatisfied_range,
     retry_after, strong_etag,
 };
 use crate::error::EngineError;
 use crate::filename;
+use crate::net::{Assign, Bench, DialError, Lease};
 use crate::progress::ProbeInfo;
 use crate::request::HttpMethod;
 use crate::segmented::table::WorkerId;
@@ -74,7 +75,10 @@ pub(crate) struct Probe {
 pub(crate) struct HttpFetcher {
     ctx: Arc<HttpCtx>,
     worker: WorkerId,
-    client: Result<reqwest::Client, EngineError>,
+    /// Built with the first request; `None` again when the worker changes networks.
+    client: Option<reqwest::Client>,
+    /// Its place on one of the chosen networks; `None` = the system's route.
+    lease: Option<Lease>,
     /// The NTLM handshake succeeded on the current connection.
     ntlm_ready: bool,
 }
@@ -137,18 +141,107 @@ fn status_error(status: u16) -> EngineError {
 
 impl HttpFetcher {
     pub(crate) fn new(ctx: Arc<HttpCtx>, worker: WorkerId) -> Self {
-        let mut spec = ctx.spec.clone();
-        // Several networks: this worker leaves through the one its id maps to.
-        if let Some(proxy) = ctx.networks.as_ref().and_then(|p| p.proxy_for(worker)) {
-            spec.proxy = proxy;
-        }
-        let client = build_client(&spec);
         Self {
             ctx,
             worker,
-            client,
+            client: None,
+            lease: None,
             ntlm_ready: false,
         }
+    }
+
+    /// The worker's client, through its network.
+    fn client(&mut self) -> Result<reqwest::Client, FetchError> {
+        if let Some(c) = &self.client {
+            return Ok(c.clone());
+        }
+        let built = match &self.lease {
+            Some(lease) => build_client(&ClientSpec {
+                proxy: lease.proxy(),
+                ..self.ctx.spec.clone()
+            }),
+            None => build_client(&self.ctx.spec),
+        };
+        let client = built.map_err(FetchError::fatal)?;
+        self.client = Some(client.clone());
+        Ok(client)
+    }
+
+    /// Takes the network the next request goes through: usually the one the worker is on.
+    pub(crate) fn settle(&mut self) -> Result<(), FetchError> {
+        let Some(networks) = &self.ctx.networks else {
+            return Ok(());
+        };
+        match networks.assign(self.lease.as_ref()) {
+            Ok(Assign::Keep) => Ok(()),
+            Ok(Assign::Move(lease)) => {
+                self.lease = lease;
+                self.client = None;
+                self.ntlm_ready = false;
+                Ok(())
+            }
+            Err(e) => Err(FetchError::transient(EngineError::network(format!(
+                "cannot use the network: {e}"
+            )))),
+        }
+    }
+
+    /// Whether the worker is on a network that hasn't delivered anything for this download yet.
+    /// What it answers may come from a hotspot's login page instead of the server.
+    fn unproven(&self) -> bool {
+        self.lease.as_ref().is_some_and(|l| !l.proven())
+    }
+
+    /// The outcome of a request through the worker's network. `None` = the network is to blame
+    /// and another one can take over: ask again.
+    pub(crate) fn judge<T>(&self, outcome: Result<T, FetchError>) -> Option<Result<T, FetchError>> {
+        let (Some(networks), Some(lease)) = (&self.ctx.networks, &self.lease) else {
+            return Some(outcome);
+        };
+        let e = match outcome {
+            Ok(v) => {
+                lease.worked();
+                return Some(Ok(v));
+            }
+            Err(e) => e,
+        };
+        let why = match lease.take_failure() {
+            // The system looks names up, not the network.
+            Some(e @ DialError::Resolve(_)) => {
+                return Some(Err(FetchError::transient(EngineError::network(
+                    e.to_string(),
+                ))));
+            }
+            // A server that has served this download through the network turns down another
+            // connection: its limit, which the worker handles.
+            Some(DialError::Connect(io))
+                if lease.proven()
+                    && matches!(
+                        io.kind(),
+                        std::io::ErrorKind::ConnectionRefused | std::io::ErrorKind::ConnectionReset
+                    ) =>
+            {
+                return Some(Err(e));
+            }
+            Some(dial) => {
+                if networks.bench(lease, Bench::Unreachable) {
+                    return None;
+                }
+                // An ordinary failure, not a sign of the server's connection limit.
+                return Some(Err(FetchError::transient(EngineError::network(format!(
+                    "cannot connect through {}: {dial}",
+                    lease.name()
+                )))));
+            }
+            None => Bench::Refused,
+        };
+        let busy = matches!(e.error, EngineError::Http { status: 429 | 503 });
+        if lease.proven() || busy || !networks.has_other(lease) {
+            return Some(Err(e));
+        }
+        tracing::info!(network = lease.name(), error = %e.error, "not served through this network");
+        networks.bench(lease, why);
+        None
     }
 
     fn request(
@@ -197,7 +290,8 @@ impl HttpFetcher {
     }
 
     /// Sends one request, transparently answering Basic/Digest challenges and running the
-    /// NTLM handshake. A remaining `401` is returned to the caller.
+    /// NTLM handshake. A remaining `401` is returned to the caller. It goes through the network
+    /// the worker is on: [`Self::settle`] before, [`Self::judge`] after.
     ///
     /// With a byte window ([`crate::DownloadRequest::window`]) the window is the file: the range
     /// asked for counts from its first byte, and the `Content-Range` of the answer is turned into
@@ -251,11 +345,7 @@ impl HttpFetcher {
         range: Option<(u64, Option<u64>)>,
         if_range: Option<&str>,
     ) -> Result<reqwest::Response, FetchError> {
-        let client = self
-            .client
-            .as_ref()
-            .map_err(|e| FetchError::fatal(e.clone()))?
-            .clone();
+        let client = self.client()?;
         let method = match self.ctx.method {
             HttpMethod::Get => "GET",
             HttpMethod::Post => "POST",
@@ -379,6 +469,22 @@ impl HttpFetcher {
         first_chunk: Option<u64>,
         use_ranges: bool,
     ) -> Result<Probe, FetchError> {
+        loop {
+            self.settle()?;
+            let outcome = self.probe_once(first_chunk, use_ranges).await;
+            if let Some(outcome) = self.judge(outcome) {
+                return outcome;
+            }
+            // Where that network's answer led isn't where the file is.
+            self.ctx.sources.drop_final(SourceRef::Primary);
+        }
+    }
+
+    async fn probe_once(
+        &mut self,
+        first_chunk: Option<u64>,
+        use_ranges: bool,
+    ) -> Result<Probe, FetchError> {
         let url = self.ctx.sources.original();
         let mut use_ranges = use_ranges;
         loop {
@@ -495,6 +601,21 @@ impl HttpFetcher {
         to: Option<u64>,
         if_range: Option<&str>,
     ) -> Result<HttpStream, FetchError> {
+        loop {
+            self.settle()?;
+            let outcome = self.open_once(from, to, if_range).await;
+            if let Some(outcome) = self.judge(outcome) {
+                return outcome;
+            }
+        }
+    }
+
+    async fn open_once(
+        &mut self,
+        from: u64,
+        to: Option<u64>,
+        if_range: Option<&str>,
+    ) -> Result<HttpStream, FetchError> {
         let mut switches = 0usize;
         let max_switches = 2 + self.ctx.sources.mirror_urls().len();
         loop {
@@ -506,6 +627,7 @@ impl HttpFetcher {
                 Err(e)
                     if matches!(src, SourceRef::Mirror(_))
                         && e.kind != FailKind::Fatal
+                        && !self.lease.as_ref().is_some_and(Lease::failed)
                         && switches < max_switches =>
                 {
                     self.ctx.sources.bench(src);
@@ -514,8 +636,11 @@ impl HttpFetcher {
                 }
                 Err(e) => return Err(e),
             };
-            self.ctx.sources.on_redirected(src, resp.url());
             let status = resp.status().as_u16();
+            // The address is shared by all workers.
+            if status == 206 || !self.unproven() {
+                self.ctx.sources.on_redirected(src, resp.url());
+            }
             if is_browser_check(resp.headers()) {
                 return Err(FetchError::fatal(EngineError::BrowserCheck));
             }
@@ -628,7 +753,7 @@ impl HttpFetcher {
                     if via_final {
                         self.ctx.sources.drop_final(src);
                     }
-                    self.client = build_client(&self.ctx.spec);
+                    self.client = None;
                     self.ntlm_ready = false;
                     return Err(FetchError {
                         kind: FailKind::Transient,

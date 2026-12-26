@@ -95,6 +95,9 @@ pub struct FileOptions {
     /// A `Content-Encoding` header for a blob that already holds bytes in that coding
     /// (`encoding=gzip`), sent whatever the request's `Accept-Encoding` says, as S3 does.
     pub content_encoding: Option<String>,
+    /// Answer `403` to clients connecting from this address (`forbid_from=127.0.0.2`), like a
+    /// link signed for the address of another network.
+    pub forbid_from: Option<IpAddr>,
 }
 
 impl Default for FileOptions {
@@ -121,6 +124,7 @@ impl Default for FileOptions {
             copies: 1,
             content_md5: false,
             content_encoding: None,
+            forbid_from: None,
         }
     }
 }
@@ -154,6 +158,10 @@ impl FileOptions {
                 "encoding" => self.content_encoding = Some(v.clone()),
                 "type" => self.content_type = v.clone(),
                 "chunked" => self.chunked = parse_bool(v)?,
+                "forbid_from" => {
+                    self.forbid_from =
+                        Some(v.parse().map_err(|_| format!("bad forbid_from {v:?}"))?)
+                }
                 "auth" => {
                     self.auth = match v.as_str() {
                         "basic" => AuthMode::Basic,

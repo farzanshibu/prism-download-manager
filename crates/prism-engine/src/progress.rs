@@ -104,8 +104,8 @@ pub struct ProgressSnapshot {
     pub elapsed: Duration,
     /// Segments, sorted by start.
     pub segments: Vec<SegmentView>,
-    /// Per-network progress when the download is spread over several connections; empty
-    /// otherwise.
+    /// Progress per network when the download goes through chosen ones
+    /// ([`crate::DownloadRequest::networks`]); empty otherwise.
     #[serde(default)]
     pub networks: Vec<NetworkView>,
 }

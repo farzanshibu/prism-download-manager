@@ -170,9 +170,9 @@ pub struct DownloadRequest {
     /// Proxy; `None` = the engine's [`crate::EngineConfig::default_proxy`].
     #[serde(default)]
     pub proxy: Option<ProxyConfig>,
-    /// Networks to spread the download's connections over, by interface id (see
-    /// [`crate::Engine::networks`]). Empty = the system's default route; interfaces that are not
-    /// present are ignored. Downloads through a proxy stay on one connection.
+    /// Networks to send the download through, by id (see [`crate::Engine::networks`]): its
+    /// connections are spread over them. Empty, or none of them connected = the system's route.
+    /// HTTP(S) downloads only, and not through a proxy, the system's included.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub networks: Vec<String>,
     /// Where to save.

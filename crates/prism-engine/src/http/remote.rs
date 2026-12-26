@@ -102,7 +102,17 @@ impl RemoteFile {
             // original link.
             return self.fetcher.open(from, Some(to)).await;
         }
-        // The first request: what the server answers sets the size and ETag the rest must match.
+        loop {
+            self.fetcher.settle()?;
+            let outcome = self.open_first(from, to).await;
+            if let Some(outcome) = self.fetcher.judge(outcome) {
+                return outcome;
+            }
+        }
+    }
+
+    /// The first request: what the server answers sets the size and ETag the rest must match.
+    async fn open_first(&mut self, from: u64, to: u64) -> Result<HttpStream, FetchError> {
         let url = self.ctx.sources.original();
         let resp = self
             .fetcher

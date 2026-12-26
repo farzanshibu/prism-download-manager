@@ -702,6 +702,9 @@ async fn file_route(
     if let Err(e) = opts.apply_query(query) {
         return status(StatusCode::BAD_REQUEST, &e);
     }
+    if opts.forbid_from == Some(conn.peer.ip()) {
+        return status(StatusCode::FORBIDDEN, "not for this address");
+    }
     if let Some(r) = check_auth(state, req, opts.auth, uri) {
         return r;
     }

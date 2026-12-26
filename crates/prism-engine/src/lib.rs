@@ -62,7 +62,9 @@ pub use http::remote::{RemoteFile, RemoteStream};
 pub use job::DownloadHandle;
 pub use limiter::{MAX_ACQUIRE, RateLimiter};
 pub use media::{FindFfmpeg, VariantInfo, list_variants};
-pub use net::{NetworkAddress, NetworkInterface, NetworkKind, NetworkView, list_interfaces};
+pub use net::{
+    NetworkAddress, NetworkInterface, NetworkKind, NetworkState, NetworkView, list_interfaces,
+};
 pub use parts::remove_part_file;
 pub use progress::{
     Completed, DownloadEvent, DownloadState, ProbeInfo, ProgressSnapshot, SegmentStatus,
