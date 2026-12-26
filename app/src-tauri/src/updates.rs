@@ -73,7 +73,7 @@ fn install_error(e: &str) -> String {
 /// Where the updater looks for `latest.json` (tauri.conf.json); its host decides whether the
 /// bypass list applies.
 const UPDATE_ENDPOINT: &str =
-    "https://github.com/FortoGraphy/prism-download-manager/releases/latest/download/latest.json";
+    "https://github.com/farzanshibu/prism-download-manager/releases/latest/download/latest.json";
 
 /// The updater, through the proxy set in Settings › Proxy (#381). Without one it keeps its
 /// own behaviour: the system proxy.

@@ -4,13 +4,13 @@ import { create } from "zustand";
 import { Icon } from "../design/icons";
 import { api, inTauri, onAppEvent, type UpdateInfo } from "../lib/api";
 import { t, tk } from "../lib/i18n";
-import { openUrl, REPO_URL } from "../lib/links";
+import { openUrl } from "../lib/links";
 import { useApp } from "../lib/store";
 import { toast } from "../lib/ui";
 import { scheduleUpdateChecks, windowEnv } from "../lib/update-schedule";
 
-const SITE = "https://prismdl.site/#download";
-const RELEASES = `${REPO_URL}/releases`;
+const SITE = "https://github.com/farzanshibu/prism-download-manager/releases/latest";
+const RELEASES = "https://github.com/farzanshibu/prism-download-manager/releases";
 
 /** Sent by the app (`updates.rs`) on a Mac that runs Prism from a read-only place. */
 tk("macOS runs Prism from a read-only copy, although it is in the Applications folder. Quit Prism, run this in Terminal, then open Prism and update again: xattr -dr com.apple.quarantine /Applications/Prism.app");

@@ -199,7 +199,7 @@ function shown(): Change[] {
 }
 
 /** Where every version's changes are listed. */
-const RELEASES_URL = `${REPO_URL}/releases`;
+const RELEASES_URL = "https://github.com/farzanshibu/prism-download-manager/releases";
 
 /**
  * "What's new" after an update: the browser extension from the Chrome Web Store first (one
