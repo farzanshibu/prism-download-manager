@@ -450,19 +450,44 @@ impl Core {
     // ----- settings -----------------------------------------------------------------------
 
     pub fn update_settings(&self, patch: &serde_json::Value) -> Result<Settings> {
-        let settings = {
+        let (settings, networks_changed) = {
             let mut st = self.0.state.lock();
             let mut s = st.settings.clone();
             s.apply_patch(patch).context("invalid settings")?;
+            let changed = s.connection.networks.ids() != st.settings.connection.networks.ids();
             st.settings = s.clone();
-            s
+            (s, changed)
         };
         self.0
             .db
             .set_setting("settings", &serde_json::to_string(&settings)?)?;
         self.apply_runtime_settings();
+        if networks_changed {
+            self.apply_networks(&settings.connection.networks.ids());
+        }
         self.emit(CoreEvent::SettingsChanged(Box::new(settings.clone())));
         Ok(settings)
+    }
+
+    /// Running downloads move to the networks chosen now.
+    fn apply_networks(&self, ids: &[String]) {
+        let running: Vec<_> = {
+            let st = self.0.state.lock();
+            st.jobs
+                .values()
+                .filter_map(|j| j.network_handle())
+                .collect()
+        };
+        for handle in running {
+            handle.set_networks(ids);
+        }
+    }
+
+    /// The networks this computer is connected to, for Settings › Connection.
+    pub async fn networks(&self) -> Result<Vec<NetworkInfo>> {
+        let engine = self.0.engine.clone();
+        let list = tokio::task::spawn_blocking(move || engine.networks()).await??;
+        Ok(jobs::network_infos(&list))
     }
 
     pub fn replace_settings(&self, settings: Settings) -> Result<Settings> {
@@ -1179,6 +1204,7 @@ impl Core {
         let st = self.0.state.lock();
         let item = st.items.get(id)?.clone();
         let job = st.jobs.get(id);
+        let chosen = &st.settings.connection.networks.chosen;
         Some(ItemDetails {
             segments: job
                 .map(|j| j.segments())
@@ -1196,6 +1222,21 @@ impl Core {
                 .map(|h| h.iter().copied().collect())
                 .unwrap_or_default(),
             torrent: job.and_then(|j| j.torrent_details(self)),
+            networks: job
+                .map(|j| {
+                    let mut networks = j.networks();
+                    for n in &mut networks {
+                        // Not connected since the start: the engine knows only its id.
+                        if n.name == n.id
+                            && let Some(c) = chosen.iter().find(|c| c.id == n.id)
+                        {
+                            n.name = c.name.clone();
+                            n.kind = c.kind;
+                        }
+                    }
+                    networks
+                })
+                .unwrap_or_default(),
             item,
         })
     }
@@ -1775,6 +1816,11 @@ impl Core {
         }
         for p in &mut settings.archives.passwords {
             *p = "(set)".into();
+        }
+        // The id can hold a phone's serial number, the name its owner's.
+        for n in &mut settings.connection.networks.chosen {
+            n.id = "(set)".into();
+            n.name = String::new();
         }
         zip.start_file("settings.json", opts)?;
         zip.write_all(serde_json::to_string_pretty(&settings)?.as_bytes())?;

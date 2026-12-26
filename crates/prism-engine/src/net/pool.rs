@@ -105,10 +105,6 @@ impl Network {
         self.state.lock().expect("network state lock")
     }
 
-    pub(super) fn id(&self) -> &str {
-        &self.id
-    }
-
     /// The interface to dial through (`None` while it isn't there), and what cuts the connection
     /// again.
     pub(super) fn link(&self) -> (Option<NetworkInterface>, CancellationToken) {
@@ -116,9 +112,19 @@ impl Network {
         (s.iface.clone().filter(|_| s.usable()), s.cut.clone())
     }
 
-    fn name(&self) -> String {
-        self.state()
-            .iface
+    /// Whether nothing is known about it yet: it neither delivered nor failed.
+    pub(super) fn untried(&self) -> bool {
+        let s = self.state();
+        !s.proven && s.penalty.is_none()
+    }
+
+    pub(super) fn name(&self) -> String {
+        self.shown(&self.state())
+    }
+
+    /// What it is called. Ids stay out of the log: they can hold a phone's serial number.
+    fn shown(&self, s: &State) -> String {
+        s.iface
             .as_ref()
             .map_or_else(|| self.id.clone(), |i| i.display_name.clone())
     }
@@ -129,10 +135,7 @@ impl Network {
         let speed = s.meter.update(downloaded, Instant::now());
         NetworkView {
             id: self.id.clone(),
-            name: s
-                .iface
-                .as_ref()
-                .map_or_else(|| self.id.clone(), |i| i.display_name.clone()),
+            name: self.shown(&s),
             kind: s.iface.as_ref().map_or(NetworkKind::Other, |i| i.kind),
             state: if !s.present {
                 NetworkState::NotConnected
@@ -163,6 +166,11 @@ impl Lease {
 
     pub(crate) fn name(&self) -> String {
         self.network.name()
+    }
+
+    #[cfg(test)]
+    pub(super) fn bridge(&self) -> &Bridge {
+        &self.bridge
     }
 
     /// Whether the network delivered something for this download.
@@ -201,6 +209,13 @@ pub(crate) enum Assign {
     Keep,
     /// It goes to another network, or (`None`) to the system's route.
     Move(Option<Lease>),
+}
+
+/// Whether a network other than `than` can take a worker.
+fn other_open(networks: &[Arc<Network>], than: &Arc<Network>, now: Instant) -> bool {
+    networks
+        .iter()
+        .any(|n| !Arc::ptr_eq(n, than) && n.state().open(now))
 }
 
 /// See the module documentation.
@@ -345,7 +360,7 @@ impl NetworkPool {
                     s.iface = Some(iface.clone());
                 }
                 None if s.present => {
-                    tracing::info!(network = n.id, "the network went away");
+                    tracing::info!(network = n.shown(&s), "the network went away");
                     s.present = false;
                     s.cut();
                 }
@@ -393,7 +408,8 @@ impl NetworkPool {
             None if current.is_none() => Ok(Assign::Keep),
             None => Ok(Assign::Move(None)),
             Some(network) => {
-                let bridge = Bridge::start(network.clone(), self.connect_timeout)?;
+                let has_other = other_open(&networks, &network, now);
+                let bridge = Bridge::start(network.clone(), self.connect_timeout, has_other)?;
                 network.state().workers += 1;
                 Ok(Assign::Move(Some(Lease { network, bridge })))
             }
@@ -415,24 +431,19 @@ impl NetworkPool {
                 s.penalty = Some(penalty);
                 s.benched_until = Some(now + penalty);
                 tracing::info!(
-                    network = lease.network.id,
+                    network = lease.network.shown(&s),
                     ?why,
                     ?penalty,
                     "network left out"
                 );
             }
         }
-        networks
-            .iter()
-            .any(|n| !Arc::ptr_eq(n, &lease.network) && n.state().open(now))
+        other_open(&networks, &lease.network, now)
     }
 
     /// Whether another network than the lease's can take a worker.
     pub(crate) fn has_other(&self, lease: &Lease) -> bool {
-        let now = Instant::now();
-        self.lock()
-            .iter()
-            .any(|n| !Arc::ptr_eq(n, &lease.network) && n.state().open(now))
+        other_open(&self.lock(), &lease.network, Instant::now())
     }
 
     /// How many of the chosen networks are connected.

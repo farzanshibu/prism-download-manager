@@ -31,6 +31,10 @@ const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
 /// A network that doesn't get through to the server in this time isn't used for now. Long enough
 /// for a phone with a weak signal to answer the third try of a lost packet.
 const DIAL_TIMEOUT: Duration = Duration::from_secs(8);
+/// The same for a network that hasn't delivered anything yet while there is another one: a
+/// download shouldn't wait long for its start because Wi-Fi has no internet. It gets the longer
+/// time when it is tried again.
+const FIRST_DIAL_TIMEOUT: Duration = Duration::from_secs(3);
 /// The next address of a server is tried this long after the one before (RFC 8305), so one that
 /// never answers doesn't cost the whole timeout.
 const NEXT_ADDRESS: Duration = Duration::from_millis(250);
@@ -70,7 +74,9 @@ enum Dial {
 struct Shared {
     network: Arc<Network>,
     pass: String,
-    dial_timeout: Duration,
+    connect_timeout: Duration,
+    /// Another network could take over when the lease was made.
+    has_other: bool,
     /// The latest attempt, and its number: a slower, older one has no say any more.
     dial: Mutex<(u64, Dial)>,
 }
@@ -85,7 +91,12 @@ pub(crate) struct Bridge {
 
 impl Bridge {
     /// Starts a bridge on a loopback port of its own. Must be called inside a Tokio runtime.
-    pub(crate) fn start(network: Arc<Network>, connect_timeout: Duration) -> io::Result<Bridge> {
+    /// `has_other`: there is another network the download can go through.
+    pub(crate) fn start(
+        network: Arc<Network>,
+        connect_timeout: Duration,
+        has_other: bool,
+    ) -> io::Result<Bridge> {
         let listener = std::net::TcpListener::bind(("127.0.0.1", 0))?;
         listener.set_nonblocking(true)?;
         let port = listener.local_addr()?.port();
@@ -93,7 +104,8 @@ impl Bridge {
         let shared = Arc::new(Shared {
             network,
             pass: uuid::Uuid::new_v4().simple().to_string(),
-            dial_timeout: connect_timeout.min(DIAL_TIMEOUT),
+            connect_timeout,
+            has_other,
             dial: Mutex::default(),
         });
         let stop = CancellationToken::new();
@@ -148,7 +160,7 @@ async fn accept(listener: TcpListener, shared: Arc<Shared>, stop: CancellationTo
                         r = shared.serve(client) => r,
                     };
                     if let Err(e) = ended {
-                        tracing::debug!(network = shared.network.id(), error = %e, "network bridge connection ended");
+                        tracing::debug!(network = shared.network.name(), error = %e, "network bridge connection ended");
                     }
                 });
             }
@@ -172,6 +184,15 @@ impl Shared {
         }
     }
 
+    fn dial_timeout(&self) -> Duration {
+        let most = if self.has_other && self.network.untried() {
+            FIRST_DIAL_TIMEOUT
+        } else {
+            DIAL_TIMEOUT
+        };
+        self.connect_timeout.min(most)
+    }
+
     async fn serve(&self, mut client: TcpStream) -> io::Result<()> {
         let _ = client.set_nodelay(true);
         let target = tokio::time::timeout(HANDSHAKE_TIMEOUT, self.handshake(&mut client))
@@ -186,7 +207,7 @@ impl Shared {
         // Cut when the network goes away or isn't chosen any more.
         let (iface, cut) = self.network.link();
         let dialed = tokio::select! {
-            r = connect_to(&target, iface.as_ref(), self.dial_timeout) => r,
+            r = connect_to(&target, iface.as_ref(), self.dial_timeout()) => r,
             _ = cut.cancelled() => Err(DialError::Connect(not_connected())),
         };
         let (server, pinned) = match dialed {
@@ -518,6 +539,23 @@ mod tests {
             matches!(lease.take_failure(), Some(DialError::Connect(e)) if e.kind() == io::ErrorKind::ConnectionRefused)
         );
         assert!(!lease.failed() && lease.take_failure().is_none());
+    }
+
+    #[tokio::test]
+    async fn an_untried_network_gets_less_time_while_there_is_another() {
+        let timeout = |lease: &Lease| lease.bridge().shared.dial_timeout().as_secs();
+        let (_pool, only) = lease(loopback("a", "127.0.0.1"));
+        assert_eq!(timeout(&only), 5, "the engine's own connect timeout");
+
+        let pool = pool_of(vec![loopback("a", "127.0.0.1"), loopback("b", "127.0.0.1")]);
+        let Assign::Move(Some(a)) = pool.assign(None).unwrap() else {
+            panic!("no lease");
+        };
+        assert_eq!(timeout(&a), 3);
+        pool.bench(&a, super::super::Bench::Unreachable);
+        assert_eq!(timeout(&a), 5, "more patience the next time");
+        a.worked();
+        assert_eq!(timeout(&a), 5, "it is known to work");
     }
 
     /// An interface that sockets can't be pinned to is an error, never the system's route.

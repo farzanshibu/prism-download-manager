@@ -34,6 +34,8 @@ pub struct ItemDetails {
     pub speed_history: Vec<u64>,
     /// A running torrent's pieces and peers, shown in place of segments and connections.
     pub torrent: Option<TorrentDetails>,
+    /// The chosen networks and what each does for this download (empty: the system's route).
+    pub networks: Vec<prism_engine::NetworkView>,
 }
 
 /// What the details show for a torrent: it has no segments, its pieces come from many peers at
@@ -172,6 +174,14 @@ impl Job {
         }
     }
 
+    /// How a download that goes through chosen networks does on each of them.
+    pub fn networks(&self) -> Vec<prism_engine::NetworkView> {
+        match self {
+            Job::Engine(j) => j.handle.snapshot().networks,
+            Job::Video(_) | Job::Torrent(_) => Vec::new(),
+        }
+    }
+
     pub fn torrent_details(&self, core: &Core) -> Option<TorrentDetails> {
         match self {
             Job::Torrent(j) => j.details(core),
@@ -220,6 +230,15 @@ impl Job {
                 }
             }
             Job::Torrent(_) => {}
+        }
+    }
+
+    /// The handle of a download whose networks can change while it runs. The files of a video
+    /// site only come to the address its page was read from, and a torrent has its own session.
+    pub fn network_handle(&self) -> Option<prism_engine::DownloadHandle> {
+        match self {
+            Job::Engine(j) => Some(j.handle.clone()),
+            Job::Video(_) | Job::Torrent(_) => None,
         }
     }
 
@@ -329,6 +348,39 @@ pub(crate) fn proxy_for(s: &Settings, url: &Url) -> ProxyConfig {
         }
         p => p,
     }
+}
+
+/// The computer's networks as Settings › Connection shows them.
+pub(crate) fn network_infos(list: &[prism_engine::NetworkInterface]) -> Vec<NetworkInfo> {
+    // The local network an IPv4 address is in. A single address (/32) isn't one.
+    let subnets = |i: &prism_engine::NetworkInterface| -> Vec<(u32, u8)> {
+        i.addresses
+            .iter()
+            .filter_map(|a| match (a.address, a.prefix) {
+                (std::net::IpAddr::V4(ip), Some(p @ 1..=30)) => {
+                    Some((ip.to_bits() & (u32::MAX << (32 - p)), p))
+                }
+                _ => None,
+            })
+            .collect()
+    };
+    list.iter()
+        .enumerate()
+        .map(|(n, i)| {
+            let own = subnets(i);
+            let same = list[..n]
+                .iter()
+                .find(|o| subnets(o).iter().any(|s| own.contains(s)));
+            NetworkInfo {
+                id: i.id.clone(),
+                name: i.display_name.clone(),
+                kind: i.kind,
+                device: i.name.clone(),
+                address: i.addresses.first().map(|a| a.address.to_string()),
+                same_as: same.map(|o| o.id.clone()),
+            }
+        })
+        .collect()
 }
 
 /// [`proxy_for`] for a file linked from `page` (its referer, or the page of a video): "Only listed
@@ -698,6 +750,7 @@ pub(crate) fn capture_request(n: &NewItem, settings: &Settings) -> Option<Downlo
     let mut req: DownloadRequest = serde_json::from_value(request_json(n, settings)).ok()?;
     req.proxy = Some(proxy_for_linked(settings, &req.url, req.referer.as_deref()));
     req.http = http_preference(settings);
+    req.networks = settings.connection.networks.ids();
     crate::huggingface::authorize(&mut req, settings);
     Some(req)
 }
@@ -785,6 +838,7 @@ fn build_request(item: &DownloadItem, settings: &Settings) -> Result<DownloadReq
     req.speed_limit = item.speed_limit;
     req.proxy = Some(proxy_for_linked(settings, &req.url, req.referer.as_deref()));
     req.http = http_preference(settings);
+    req.networks = settings.connection.networks.ids();
     req.max_retries = Some(settings.downloads.max_retries);
     req.use_server_timestamp = settings.downloads.use_server_timestamp;
     req.mark_of_the_web = settings.downloads.mark_of_the_web;
@@ -2393,6 +2447,34 @@ impl Core {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn networks_on_the_same_router_are_pointed_out() {
+        let network = |id: &str, address: &str, prefix: u8| prism_engine::NetworkInterface {
+            id: id.into(),
+            name: id.into(),
+            display_name: id.to_uppercase(),
+            kind: prism_engine::NetworkKind::Other,
+            index: 1,
+            index_v6: 0,
+            addresses: vec![prism_engine::NetworkAddress {
+                address: address.parse().unwrap(),
+                prefix: Some(prefix),
+            }],
+        };
+        let infos = network_infos(&[
+            network("cable", "192.168.1.10", 24),
+            network("wifi", "192.168.1.77", 24),
+            network("phone", "172.20.10.2", 28),
+            network("modem", "10.64.3.9", 32),
+            network("vpn", "10.64.3.9", 32),
+            network("odd", "192.168.1.5", 0),
+        ]);
+        let same: Vec<_> = infos.iter().map(|i| i.same_as.as_deref()).collect();
+        assert_eq!(same, [None, Some("cable"), None, None, None, None]);
+        assert_eq!(infos[1].name, "WIFI");
+        assert_eq!(infos[1].address.as_deref(), Some("192.168.1.77"));
+    }
 
     #[test]
     fn the_video_window_chooses_subtitle_files_for_one_video() {

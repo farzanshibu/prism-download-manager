@@ -541,6 +541,38 @@ pub struct Connection {
     /// A torrent with several files saves them straight into its save folder instead of a folder
     /// of its own (#487), unless something there already has one of their names.
     pub torrent_no_folder: bool,
+    /// Which of the computer's networks downloads go through.
+    pub networks: Networks,
+}
+
+/// Settings › Connection › Networks: downloads go through the chosen networks at the same time,
+/// each connection through one of them (#204).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Networks {
+    /// Off: the system decides, as for any other app.
+    pub enabled: bool,
+    pub chosen: Vec<ChosenNetwork>,
+}
+
+/// A chosen network, with what is shown while it isn't connected.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
+#[serde(default, rename_all = "camelCase")]
+pub struct ChosenNetwork {
+    /// See [`prism_engine::NetworkInterface::id`].
+    pub id: String,
+    pub name: String,
+    pub kind: prism_engine::NetworkKind,
+}
+
+impl Networks {
+    /// The ids for the engine; none = the system's route.
+    pub fn ids(&self) -> Vec<String> {
+        if !self.enabled {
+            return Vec::new();
+        }
+        self.chosen.iter().map(|n| n.id.clone()).collect()
+    }
 }
 
 impl Connection {
@@ -573,6 +605,7 @@ impl Default for Connection {
             torrent_folder: String::new(),
             torrent_watch: String::new(),
             torrent_no_folder: false,
+            networks: Networks::default(),
         }
     }
 }
@@ -962,6 +995,27 @@ mod tests {
         assert!(!s.general.hide_tray_icon);
         assert!(s.hidden_statistics_sites.is_empty());
         assert!(s.capture.extensions.iter().any(|e| e == "zip"));
+    }
+
+    #[test]
+    fn networks_count_only_while_switched_on() {
+        use serde_json::json;
+
+        let mut s = Settings::default();
+        assert!(s.connection.networks.ids().is_empty());
+        s.apply_patch(
+            &json!({"connection": {"networks": {"enabled": true, "chosen": [
+                {"id": "en0", "name": "Wi-Fi", "kind": "wifi"},
+                {"id": "usb:1", "name": "Phone", "kind": "mobile"},
+            ]}}}),
+        )
+        .unwrap();
+        assert_eq!(s.connection.networks.ids(), ["en0", "usb:1"]);
+        // The choice is kept for when it is switched on again.
+        s.apply_patch(&json!({"connection": {"networks": {"enabled": false}}}))
+            .unwrap();
+        assert!(s.connection.networks.ids().is_empty());
+        assert_eq!(s.connection.networks.chosen.len(), 2);
     }
 
     #[test]
