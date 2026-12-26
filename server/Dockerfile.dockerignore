@@ -1,0 +1,14 @@
+*
+!Cargo.toml
+!Cargo.lock
+!LICENSE
+!THIRD_PARTY.md
+!app
+!crates
+!vendor
+!server
+app/dist
+app/node_modules
+app/src-tauri
+server/Cargo.lock
+server/target

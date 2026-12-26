@@ -1,0 +1,21 @@
+# Prism on a server: `docker compose up -d`, then http://<server>:8080
+services:
+  prism:
+    image: ghcr.io/farzanshibu/prism-server:latest
+    container_name: prism
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      # In a file .env next to this one: PRISM_PASSWORD=…
+      PRISM_PASSWORD: ${PRISM_PASSWORD:?set PRISM_PASSWORD in .env}
+      # The user of the host whom the downloads belong to (`id -u`, `id -g`).
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      # For the scheduler.
+      TZ: ${TZ:-UTC}
+    volumes:
+      - ./data:/data
+      - ./downloads:/downloads
+    # Running downloads are saved first.
+    stop_grace_period: 30s

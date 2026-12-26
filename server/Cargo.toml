@@ -1,0 +1,45 @@
+# Prism without a desktop: the download manager with its web UI over HTTP, for the Docker image.
+# A workspace of its own, so that a change in Prism can only break the image, never a release of
+# the app. The versions are Prism's: `cp ../Cargo.lock .` before building (see Dockerfile).
+[workspace]
+
+[package]
+name = "prism-server"
+version = "0.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "Prism Download Manager as a server with a web interface."
+
+[dependencies]
+prism-core = { path = "../crates/prism-core" }
+prism-native-host = { path = "../crates/prism-native-host" }
+prism-torrent = { path = "../crates/prism-torrent" }
+anyhow = "1"
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "query", "tokio"] }
+futures-util = "0.3"
+getrandom = "0.4"
+hex = "0.4"
+percent-encoding = "2.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+subtle = "2.6"
+tempfile = "3"
+tokio = { version = "1.53", features = ["full"] }
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.6", features = ["fs", "set-header"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+
+[dev-dependencies]
+tokio = { version = "1.53", features = ["test-util"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = true
+
+# As in Prism's own Cargo.toml.
+[patch.crates-io]
+unrar = { path = "../vendor/unrar" }

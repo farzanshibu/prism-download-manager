@@ -9,7 +9,10 @@ Prism's numbers and appear a few hours after Prism's.
    and macOS, and only then moves `main` and sets the version's tag.
 2. The tag starts [`release.yml`](../.github/workflows/release.yml), Prism's own build. It
    publishes the installers and `latest.json` on this fork's releases page.
-3. **The app** reads that `latest.json` and offers the update. It installs only files signed
+3. The tag also starts [`docker.yml`](../.github/workflows/docker.yml): the
+   [image for servers](DOCKER.md). If it fails (Prism's core changed, and `server/` has to follow),
+   the app's release still comes out.
+4. **The app** reads that `latest.json` and offers the update. It installs only files signed
    with this fork's key.
 
 Run it at once: *Actions* → *Follow Prism's releases* → *Run workflow*.
