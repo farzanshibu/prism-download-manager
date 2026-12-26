@@ -17,6 +17,9 @@
   "+ {count} more connections": {
     "other": "ほか {count} 接続"
   },
+  "{count} connections": {
+    "other": "{count} 接続"
+  },
   "Current speed {speed}": "現在の速度 {speed}",
   "Minimize": "最小化",
   "Could not resume": "再開できませんでした",
@@ -535,6 +538,16 @@
   "Connections per server": "サーバーごとの接続数",
   "0 = no limit; Prism also learns limits servers enforce": "0 は無制限。Prism はサーバー側の接続制限も学習します",
   "User agent": "ユーザーエージェント",
+  "Networks": "ネットワーク",
+  "Choose the networks for downloads": "ダウンロードに使うネットワークを選ぶ",
+  "Connections are spread over the chosen networks, so their speeds add up. Videos from sites, streams, torrents and FTP don't use this": "接続を選んだネットワークに振り分けるので、速度が合算されます。サイトの動画、ストリーム、トレント、FTP では使われません",
+  "Can use up mobile data": "モバイルデータを消費することがあります",
+  "Probably the same router as {name}: together they are no faster": "おそらく {name} と同じルーターです。一緒に使っても速くなりません",
+  "Nothing chosen yet: the system decides, as for other apps": "まだ何も選ばれていません。ほかのアプリと同じくシステムが決めます",
+  "Downloads through the chosen networks go around your VPN": "選んだネットワークでのダウンロードは VPN を通りません",
+  "Sites that use the proxy don't use the chosen networks": "プロキシを使うサイトでは、選んだネットワークは使われません",
+  "Not connected": "未接続",
+  "Not responding": "応答なし",
   "Empty = a current Chrome user agent": "空欄の場合は最新の Chrome のユーザーエージェントを使います",
   "Torrents": "トレント",
   "Extra trackers": "追加トラッカー",

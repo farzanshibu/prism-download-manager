@@ -3,7 +3,7 @@
 import type { IconName } from "../design/icons/names";
 import { fileExtension, formatBytes, hostOf, percent } from "./format";
 import { t, tk } from "./i18n";
-import type { Category, DownloadItem, ItemKind, Progress, SegmentInfo, Status } from "./types";
+import type { Category, DownloadItem, ItemKind, NetworkKind, Progress, SegmentInfo, Status } from "./types";
 import { formatRange, ltr } from "./videoPart";
 
 export type Tone = "accent" | "success" | "warning" | "danger" | "info" | "neutral";
@@ -197,6 +197,10 @@ export const CATEGORY_ICON_CHOICES: IconName[] = [
 export function categoryIcon(c: Pick<Category, "id" | "builtin"> & { icon?: string }): IconName {
   if (c.icon && c.icon !== "custom-folder" && (CATEGORY_ICON_CHOICES as string[]).includes(c.icon)) return c.icon as IconName;
   return CATEGORY_ICONS[c.id] ?? "custom-folder";
+}
+
+export function networkIcon(kind: NetworkKind): IconName {
+  return kind === "wifi" ? "wifi" : kind === "mobile" ? "phone" : kind === "vpn" ? "shield" : "globe";
 }
 
 /** "host · category" meta line under a file name. */

@@ -17,6 +17,9 @@
   "+ {count} more connections": {
     "other": "+ {count} koneksi lagi"
   },
+  "{count} connections": {
+    "other": "{count} koneksi"
+  },
   "Current speed {speed}": "Kecepatan saat ini {speed}",
   "Minimize": "Minimalkan",
   "Could not resume": "Tidak dapat melanjutkan",
@@ -541,6 +544,16 @@
   "Connections per server": "Koneksi per server",
   "0 = no limit; Prism also learns limits servers enforce": "0 = tanpa batas; Prism juga mempelajari batas yang diterapkan server",
   "User agent": "User agent",
+  "Networks": "Jaringan",
+  "Choose the networks for downloads": "Pilih jaringan untuk unduhan",
+  "Connections are spread over the chosen networks, so their speeds add up. Videos from sites, streams, torrents and FTP don't use this": "Koneksi dibagi ke jaringan yang dipilih, jadi kecepatannya digabungkan. Video dari situs, streaming, torrent, dan FTP tidak memakainya",
+  "Can use up mobile data": "Dapat menghabiskan data seluler",
+  "Probably the same router as {name}: together they are no faster": "Mungkin router yang sama dengan {name}: digabung pun tidak lebih cepat",
+  "Nothing chosen yet: the system decides, as for other apps": "Belum ada yang dipilih: sistem yang menentukan, seperti untuk aplikasi lain",
+  "Downloads through the chosen networks go around your VPN": "Unduhan lewat jaringan yang dipilih tidak melewati VPN Anda",
+  "Sites that use the proxy don't use the chosen networks": "Situs yang memakai proxy tidak memakai jaringan yang dipilih",
+  "Not connected": "Tidak terhubung",
+  "Not responding": "Tidak merespons",
   "Empty = a current Chrome user agent": "Kosong = user agent Chrome terkini",
   "Torrents": "Torrent",
   "Extra trackers": "Tracker tambahan",

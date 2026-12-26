@@ -17,6 +17,9 @@
   "+ {count} more connections": {
     "other": "+ {count} kết nối khác"
   },
+  "{count} connections": {
+    "other": "{count} kết nối"
+  },
   "Current speed {speed}": "Tốc độ hiện tại {speed}",
   "Minimize": "Thu nhỏ",
   "Could not resume": "Không thể tiếp tục tải",
@@ -535,6 +538,16 @@
   "Connections per server": "Số kết nối tối đa mỗi máy chủ",
   "0 = no limit; Prism also learns limits servers enforce": "0 = không giới hạn; Prism cũng tự ghi nhớ giới hạn mà máy chủ áp đặt",
   "User agent": "User-Agent",
+  "Networks": "Mạng",
+  "Choose the networks for downloads": "Chọn mạng để tải xuống",
+  "Connections are spread over the chosen networks, so their speeds add up. Videos from sites, streams, torrents and FTP don't use this": "Các kết nối được chia cho những mạng đã chọn nên tốc độ của chúng được cộng lại. Video từ trang web, luồng phát, torrent và FTP không dùng tính năng này",
+  "Can use up mobile data": "Có thể tốn dữ liệu di động",
+  "Probably the same router as {name}: together they are no faster": "Có lẽ cùng router với {name}: dùng chung cũng không nhanh hơn",
+  "Nothing chosen yet: the system decides, as for other apps": "Chưa chọn mạng nào: hệ thống tự quyết định như với các ứng dụng khác",
+  "Downloads through the chosen networks go around your VPN": "Tệp tải qua các mạng đã chọn sẽ không đi qua VPN của bạn",
+  "Sites that use the proxy don't use the chosen networks": "Các trang dùng proxy không dùng các mạng đã chọn",
+  "Not connected": "Chưa kết nối",
+  "Not responding": "Không phản hồi",
   "Empty = a current Chrome user agent": "Để trống = dùng User-Agent của Chrome hiện tại",
   "Torrents": "Torrent",
   "Extra trackers": "Tracker bổ sung",

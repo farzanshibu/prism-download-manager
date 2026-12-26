@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { RateField, Switch } from "../components/Controls";
 import { IconButton } from "../components/IconButton";
 import { useItemDetails } from "../components/useItemDetails";
-import { ConnectionLanes, FileMap, FileTile, PeerLanes, PieceMap, ProgressBar, SpeedChart } from "../components/Visuals";
+import { ConnectionLanes, FileMap, FileTile, NetworkChips, PeerLanes, PieceMap, ProgressBar, SpeedChart } from "../components/Visuals";
 import { WindowFrame } from "../components/WindowFrame";
 import { Icon } from "../design/icons";
 import { api, inTauri } from "../lib/api";
@@ -217,7 +217,10 @@ export default function DetailsWindow({ id, simple }: { id: string; simple?: boo
             ) : unknown ? (
               <p className="lanes__empty">{t("Connection details aren't available for this video.")}</p>
             ) : (
-              <ConnectionLanes segments={segments} max={12} unit={unit} />
+              <>
+                <NetworkChips networks={details?.networks} />
+                <ConnectionLanes segments={segments} max={12} unit={unit} />
+              </>
             )}
           </div>
           {!simple && (

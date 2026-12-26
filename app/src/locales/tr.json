@@ -19,6 +19,10 @@
     "one": "+ {count} bağlantı daha",
     "other": "+ {count} bağlantı daha"
   },
+  "{count} connections": {
+    "one": "{count} bağlantı",
+    "other": "{count} bağlantı"
+  },
   "Current speed {speed}": "Anlık hız {speed}",
   "Minimize": "Küçült",
   "Could not resume": "Sürdürülemedi",
@@ -548,6 +552,16 @@
   "Connections per server": "Sunucu başına bağlantı",
   "0 = no limit; Prism also learns limits servers enforce": "0 = sınır yok; Prism sunucuların uyguladığı sınırları da öğrenir",
   "User agent": "Kullanıcı aracısı",
+  "Networks": "Ağlar",
+  "Choose the networks for downloads": "İndirmeler için ağları seç",
+  "Connections are spread over the chosen networks, so their speeds add up. Videos from sites, streams, torrents and FTP don't use this": "Bağlantılar seçilen ağlara dağıtılır, böylece hızları toplanır. Sitelerdeki videolar, yayınlar, torrentler ve FTP bunu kullanmaz",
+  "Can use up mobile data": "Mobil veri harcayabilir",
+  "Probably the same router as {name}: together they are no faster": "Muhtemelen {name} ile aynı yönlendirici: birlikte daha hızlı olmazlar",
+  "Nothing chosen yet: the system decides, as for other apps": "Henüz bir şey seçilmedi: diğer uygulamalarda olduğu gibi sistem karar verir",
+  "Downloads through the chosen networks go around your VPN": "Seçilen ağlardan yapılan indirmeler VPN'inizin dışından geçer",
+  "Sites that use the proxy don't use the chosen networks": "Proxy kullanan siteler seçilen ağları kullanmaz",
+  "Not connected": "Bağlı değil",
+  "Not responding": "Yanıt vermiyor",
   "Empty = a current Chrome user agent": "Boş = güncel bir Chrome kullanıcı aracısı",
   "Torrents": "Torrentler",
   "Extra trackers": "Ek izleyiciler",

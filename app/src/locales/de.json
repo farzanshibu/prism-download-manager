@@ -19,6 +19,10 @@
     "one": "+ {count} weitere Verbindung",
     "other": "+ {count} weitere Verbindungen"
   },
+  "{count} connections": {
+    "one": "{count} Verbindung",
+    "other": "{count} Verbindungen"
+  },
   "Current speed {speed}": "Aktuelle Geschwindigkeit {speed}",
   "Minimize": "Minimieren",
   "Could not resume": "Fortsetzen fehlgeschlagen",
@@ -550,6 +554,16 @@
   "Connections per server": "Verbindungen pro Server",
   "0 = no limit; Prism also learns limits servers enforce": "0 = kein Limit; Prism lernt auch die Limits, die Server erzwingen",
   "User agent": "User-Agent",
+  "Networks": "Netzwerke",
+  "Choose the networks for downloads": "Netzwerke für Downloads auswählen",
+  "Connections are spread over the chosen networks, so their speeds add up. Videos from sites, streams, torrents and FTP don't use this": "Verbindungen werden auf die gewählten Netzwerke verteilt, sodass sich deren Geschwindigkeiten addieren. Videos von Websites, Streams, Torrents und FTP nutzen das nicht",
+  "Can use up mobile data": "Kann mobiles Datenvolumen verbrauchen",
+  "Probably the same router as {name}: together they are no faster": "Vermutlich derselbe Router wie {name}: zusammen sind sie nicht schneller",
+  "Nothing chosen yet: the system decides, as for other apps": "Noch nichts gewählt: Das System entscheidet, wie bei anderen Apps",
+  "Downloads through the chosen networks go around your VPN": "Downloads über die gewählten Netzwerke laufen an Ihrem VPN vorbei",
+  "Sites that use the proxy don't use the chosen networks": "Websites, die den Proxy nutzen, verwenden die gewählten Netzwerke nicht",
+  "Not connected": "Nicht verbunden",
+  "Not responding": "Antwortet nicht",
   "Empty = a current Chrome user agent": "Leer = aktueller Chrome-User-Agent",
   "Torrents": "Torrents",
   "Extra trackers": "Zusätzliche Tracker",

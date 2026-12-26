@@ -19,6 +19,10 @@
     "one": "+ եւս {count} միացում",
     "other": "+ եւս {count} միացում"
   },
+  "{count} connections": {
+    "one": "{count} միացում",
+    "other": "{count} միացում"
+  },
   "Current speed {speed}": "Ընթացիկ արագություն՝ {speed}",
   "Minimize": "Ծալել",
   "Could not resume": "Չհաջողվեց շարունակել",
@@ -548,6 +552,16 @@
   "Connections per server": "Միացումներ մեկ սերվերի համար",
   "0 = no limit; Prism also learns limits servers enforce": "0 = առանց սահմանափակման. Prism-ը նաեւ սովորում է սերվերների պարտադրած սահմանափակումները",
   "User agent": "User agent",
+  "Networks": "Ցանցեր",
+  "Choose the networks for downloads": "Ընտրել ցանցերը ներբեռնումների համար",
+  "Connections are spread over the chosen networks, so their speeds add up. Videos from sites, streams, torrents and FTP don't use this": "Միացումները բաշխվում են ընտրված ցանցերի միջև, ուստի դրանց արագությունները գումարվում են։ Կայքերի տեսանյութերը, հոսքերը, թորենթները և FTP-ն սա չեն օգտագործում",
+  "Can use up mobile data": "Կարող է ծախսել բջջային տվյալները",
+  "Probably the same router as {name}: together they are no faster": "Հավանաբար նույն երթուղիչն է, ինչ {name}-ը. միասին ավելի արագ չեն",
+  "Nothing chosen yet: the system decides, as for other apps": "Դեռ ոչինչ ընտրված չէ. որոշում է համակարգը, ինչպես մյուս հավելվածների դեպքում",
+  "Downloads through the chosen networks go around your VPN": "Ընտրված ցանցերով ներբեռնումները շրջանցում են ձեր VPN-ը",
+  "Sites that use the proxy don't use the chosen networks": "Պրոքսի օգտագործող կայքերը չեն օգտագործում ընտրված ցանցերը",
+  "Not connected": "Միացված չէ",
+  "Not responding": "Չի պատասխանում",
   "Empty = a current Chrome user agent": "Դատարկ = Chrome-ի ընթացիկ user agent",
   "Torrents": "Թորենթներ",
   "Extra trackers": "Լրացուցիչ թրեքերներ",

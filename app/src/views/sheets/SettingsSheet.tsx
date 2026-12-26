@@ -15,10 +15,10 @@ import { getLanguage, getLocale, LANGUAGES, t, tk } from "../../lib/i18n";
 import { needsRepair } from "../../lib/integration";
 import { neverOpens, normalizeType } from "../../lib/openTypes";
 import { DISCORD_URL, openUrl, REPO_URL } from "../../lib/links";
-import { categoryIcon, displayName } from "../../lib/present";
+import { categoryIcon, displayName, networkIcon } from "../../lib/present";
 import { COMPLETE_SOUNDS, SOUND_FILE_EXTENSIONS } from "../../lib/sounds";
 import { playSound, useApp } from "../../lib/store";
-import type { Calendar, Settings } from "../../lib/types";
+import type { Calendar, NetworkInfo, Settings } from "../../lib/types";
 import { attempt, toast, useUi } from "../../lib/ui";
 import { copyText, pickFile, pickFolder, pickSavePath } from "../../lib/win";
 import { scheduleSummary } from "./SchedulerSheet";
@@ -306,6 +306,92 @@ const Toggle = ({ title, hint, value, onChange, disabled }: { title: string; hin
   </Row>
 );
 
+/** The computer's networks, looked at again and again while they are shown: a phone gets plugged in. */
+function useNetworks(on: boolean): NetworkInfo[] | null {
+  const [list, setList] = useState<NetworkInfo[] | null>(null);
+  useEffect(() => {
+    if (!on) return;
+    let alive = true;
+    const look = () =>
+      void api.listNetworks().then(
+        (l) => alive && setList(l),
+        () => alive && setList((l) => l ?? []),
+      );
+    look();
+    const timer = window.setInterval(look, 3000);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, [on]);
+  return list;
+}
+
+/** Which of the computer's networks downloads go through, all at once (#204). */
+function NetworkSettings({ s }: { s: Settings }) {
+  const { enabled, chosen } = s.connection.networks ?? { enabled: false, chosen: [] };
+  const list = useNetworks(enabled);
+  const isChosen = (id: string) => chosen.some((c) => c.id === id);
+  const choose = ({ id, name, kind }: { id: string; name: string; kind: NetworkInfo["kind"] }, on: boolean) => {
+    const rest = chosen.filter((c) => c.id !== id);
+    save({ connection: { networks: { chosen: on ? [...rest, { id, name, kind }] : rest } } });
+  };
+  const describe = (n: NetworkInfo) => {
+    const twin = list?.find((o) => o.id === n.sameAs);
+    return [
+      n.address,
+      n.device !== n.name && n.device,
+      n.kind === "mobile" && t("Can use up mobile data"),
+      twin && t("Probably the same router as {name}: together they are no faster", { name: twin.name }),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  };
+  const absent = list ? chosen.filter((c) => !list.some((n) => n.id === c.id)) : [];
+  const vpn = !!list?.some((n) => n.kind === "vpn" && !isChosen(n.id)) && !!list?.some((n) => n.kind !== "vpn" && isChosen(n.id));
+  const proxy = s.proxy.mode === "http" || s.proxy.mode === "socks5";
+  const row = (n: { id: string; name: string; kind: NetworkInfo["kind"] }, hint: string) => (
+    <Row
+      key={n.id}
+      title={
+        <span className="net-name">
+          <Icon name={networkIcon(n.kind)} size={15} />
+          {n.name}
+        </span>
+      }
+      hint={hint}
+    >
+      <Switch checked={isChosen(n.id)} label={n.name} onChange={(on) => choose(n, on)} />
+    </Row>
+  );
+  const note = (text: string, icon: IconName = "warning") => (
+    <div className={`net-note net-note--${icon}`} role="note">
+      <Icon name={icon} size={14} />
+      <span>{text}</span>
+    </div>
+  );
+  return (
+    <Group title={t("Networks")}>
+      <Toggle
+        title={t("Choose the networks for downloads")}
+        hint={t("Connections are spread over the chosen networks, so their speeds add up. Videos from sites, streams, torrents and FTP don't use this")}
+        value={enabled}
+        onChange={(v) => save({ connection: { networks: { enabled: v } } })}
+      />
+      {enabled && (
+        <>
+          {!list && <Row title={t("Loading…")} />}
+          {list?.map((n) => row(n, describe(n)))}
+          {absent.map((n) => row(n, t("Not connected")))}
+          {list && chosen.length === 0 && note(t("Nothing chosen yet: the system decides, as for other apps"), "info")}
+          {vpn && note(t("Downloads through the chosen networks go around your VPN"))}
+          {proxy && note(t("Sites that use the proxy don't use the chosen networks"))}
+        </>
+      )}
+    </Group>
+  );
+}
+
 function SectionBody({ id, s }: { id: string; s: Settings }) {
   switch (id) {
     case "general": {
@@ -560,6 +646,7 @@ function SectionBody({ id, s }: { id: string; s: Settings }) {
             <TextField value={s.connection.userAgent} onCommit={(v) => save({ connection: { userAgent: v } })} label={t("User agent")} mono placeholder={t("Default")} />
           </Row>
         </Group>
+        <NetworkSettings s={s} />
         <Group title={t("Torrents")}>
           <FolderRow title={t("Folder for torrents")} hint={t("Not set = by category, like other downloads")} value={s.connection.torrentFolder ?? ""} onPick={(v) => save({ connection: { torrentFolder: v } })} />
           <Toggle title={t("A folder for each torrent")} hint={t("Off = the files go straight into the save folder, unless something there has the same name")} value={!s.connection.torrentNoFolder} onChange={(v) => save({ connection: { torrentNoFolder: !v } })} />

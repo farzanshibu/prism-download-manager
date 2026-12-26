@@ -5,9 +5,9 @@ import { memo, useId } from "react";
 import { Icon } from "../design/icons";
 import { formatBytes, formatClock, formatSpeed } from "../lib/format";
 import { t } from "../lib/i18n";
-import { fileVisual, type ProgressState } from "../lib/present";
+import { fileVisual, networkIcon, type ProgressState } from "../lib/present";
 import { smoothPath } from "../lib/ring";
-import type { DownloadItem, PeerInfo, SegmentInfo, TorrentPieces } from "../lib/types";
+import type { DownloadItem, NetworkProgress, PeerInfo, SegmentInfo, TorrentPieces } from "../lib/types";
 
 export function ProgressBar({ value, state, size, label }: { value: number | null; state: ProgressState; size?: "thin" | "thick" | "xl"; label?: string }) {
   const indeterminate = value == null && state === "active";
@@ -183,6 +183,29 @@ export function PeerLanes({ peers, max }: { peers: PeerInfo[]; max?: number }) {
         </div>
       ))}
     </div>
+  );
+}
+
+/** What each of the chosen networks does for a download (nothing while the system decides). */
+export function NetworkChips({ networks }: { networks?: NetworkProgress[] }) {
+  if (!networks?.length) return null;
+  return (
+    <ul className="nets" aria-label={t("Networks")}>
+      {networks.map((n) => (
+        <li key={n.id} className="net" data-state={n.state}>
+          <Icon name={networkIcon(n.kind)} size={14} />
+          <span className="net__name">{n.name}</span>
+          {n.state === "ready" ? (
+            <>
+              <span className="net__speed">{formatSpeed(n.speed)}</span>
+              <span className="net__count">{t("{count} connections", { count: n.connections })}</span>
+            </>
+          ) : (
+            <span className="net__count">{n.state === "not_connected" ? t("Not connected") : t("Not responding")}</span>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }
 

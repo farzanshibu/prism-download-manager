@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { IconButton } from "../components/IconButton";
 import { useItemDetails } from "../components/useItemDetails";
-import { ConnectionLanes, FileMap, PeerLanes, PieceMap, SpeedChart } from "../components/Visuals";
+import { ConnectionLanes, FileMap, NetworkChips, PeerLanes, PieceMap, SpeedChart } from "../components/Visuals";
 import { Icon } from "../design/icons";
 import { actions } from "../lib/actions";
 import { formatBytes, formatClock, formatDate, formatDuration, formatSpeed } from "../lib/format";
@@ -113,6 +113,7 @@ function ConnectionsTab({ details, done }: { details: ItemDetails | null; done: 
         <FileMap segments={details.segments} size={size} unit={unit} />
         <span className="tnum">{unknown ? "—" : t("{count} segments", { count: details.segments.length })}</span>
       </div>
+      <NetworkChips networks={details.networks} />
       {unknown ? <p className="lanes__empty">{t("Connection details aren't available for this video.")}</p> : <ConnectionLanes segments={details.segments} unit={unit} />}
     </div>
   );

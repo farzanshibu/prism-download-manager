@@ -19,6 +19,10 @@
     "one": "+ {count} ακόμη σύνδεση",
     "other": "+ {count} ακόμη συνδέσεις"
   },
+  "{count} connections": {
+    "one": "{count} σύνδεση",
+    "other": "{count} συνδέσεις"
+  },
   "Current speed {speed}": "Τρέχουσα ταχύτητα {speed}",
   "Minimize": "Ελαχιστοποίηση",
   "Could not resume": "Η συνέχιση απέτυχε",
@@ -550,6 +554,16 @@
   "Connections per server": "Συνδέσεις ανά διακομιστή",
   "0 = no limit; Prism also learns limits servers enforce": "0 = χωρίς όριο. Το Prism εντοπίζει επίσης τα όρια που επιβάλλουν οι διακομιστές",
   "User agent": "Αναγνωριστικό προγράμματος περιήγησης",
+  "Networks": "Δίκτυα",
+  "Choose the networks for downloads": "Επιλογή δικτύων για τις λήψεις",
+  "Connections are spread over the chosen networks, so their speeds add up. Videos from sites, streams, torrents and FTP don't use this": "Οι συνδέσεις μοιράζονται στα επιλεγμένα δίκτυα, οπότε οι ταχύτητές τους προστίθενται. Τα βίντεο από ιστοτόπους, οι ροές, τα torrent και το FTP δεν το χρησιμοποιούν",
+  "Can use up mobile data": "Μπορεί να καταναλώσει δεδομένα κινητής",
+  "Probably the same router as {name}: together they are no faster": "Πιθανότατα ο ίδιος δρομολογητής με το {name}: μαζί δεν είναι ταχύτερα",
+  "Nothing chosen yet: the system decides, as for other apps": "Δεν έχει επιλεγεί τίποτα ακόμη: αποφασίζει το σύστημα, όπως για τις άλλες εφαρμογές",
+  "Downloads through the chosen networks go around your VPN": "Οι λήψεις μέσω των επιλεγμένων δικτύων παρακάμπτουν το VPN σας",
+  "Sites that use the proxy don't use the chosen networks": "Οι ιστότοποι που χρησιμοποιούν τον διακομιστή μεσολάβησης δεν χρησιμοποιούν τα επιλεγμένα δίκτυα",
+  "Not connected": "Χωρίς σύνδεση",
+  "Not responding": "Δεν ανταποκρίνεται",
   "Empty = a current Chrome user agent": "Κενό πεδίο = χρήση αναγνωριστικού πρόσφατης έκδοσης του Chrome",
   "Torrents": "Torrent",
   "Extra trackers": "Πρόσθετοι tracker",

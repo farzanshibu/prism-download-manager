@@ -7,6 +7,10 @@
     "one": "+ {count} more connection",
     "other": "+ {count} more connections"
   },
+  "{count} connections": {
+    "one": "{count} connection",
+    "other": "{count} connections"
+  },
   "{count} downloads restored": {
     "one": "{count} download restored",
     "other": "{count} downloads restored"

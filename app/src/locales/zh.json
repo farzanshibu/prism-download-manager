@@ -17,6 +17,9 @@
   "+ {count} more connections": {
     "other": "+ 另外 {count} 个连接"
   },
+  "{count} connections": {
+    "other": "{count} 个连接"
+  },
   "Current speed {speed}": "当前速度 {speed}",
   "Minimize": "最小化",
   "Could not resume": "无法继续下载",
@@ -535,6 +538,16 @@
   "Connections per server": "每个服务器的连接数",
   "0 = no limit; Prism also learns limits servers enforce": "0 = 不限；Prism 还会自动学习服务器强制执行的限制",
   "User agent": "User Agent",
+  "Networks": "网络",
+  "Choose the networks for downloads": "选择用于下载的网络",
+  "Connections are spread over the chosen networks, so their speeds add up. Videos from sites, streams, torrents and FTP don't use this": "连接会分配到所选的各个网络，速度因此叠加。网站视频、流媒体、种子和 FTP 不使用此功能",
+  "Can use up mobile data": "可能消耗移动数据流量",
+  "Probably the same router as {name}: together they are no faster": "很可能与 {name} 是同一个路由器：一起使用也不会更快",
+  "Nothing chosen yet: the system decides, as for other apps": "尚未选择：与其他应用一样由系统决定",
+  "Downloads through the chosen networks go around your VPN": "通过所选网络的下载会绕过您的 VPN",
+  "Sites that use the proxy don't use the chosen networks": "使用代理的网站不会使用所选网络",
+  "Not connected": "未连接",
+  "Not responding": "无响应",
   "Empty = a current Chrome user agent": "留空 = 使用当前 Chrome 的 User Agent",
   "Torrents": "种子",
   "Extra trackers": "额外 Tracker",

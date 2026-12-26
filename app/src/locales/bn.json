@@ -19,6 +19,10 @@
     "one": "+ আরও {count}টি সংযোগ",
     "other": "+ আরও {count}টি সংযোগ"
   },
+  "{count} connections": {
+    "one": "{count}টি সংযোগ",
+    "other": "{count}টি সংযোগ"
+  },
   "Current speed {speed}": "বর্তমান গতি {speed}",
   "Minimize": "ছোট করুন",
   "Could not resume": "আবার শুরু করা যায়নি",
@@ -548,6 +552,16 @@
   "Connections per server": "প্রতি সার্ভারে সংযোগ",
   "0 = no limit; Prism also learns limits servers enforce": "০ মানে সীমা নেই। সার্ভারের নির্ধারিত সীমাও Prism জেনে নেয়",
   "User agent": "ইউজার এজেন্ট",
+  "Networks": "নেটওয়ার্ক",
+  "Choose the networks for downloads": "ডাউনলোডের জন্য নেটওয়ার্ক বাছুন",
+  "Connections are spread over the chosen networks, so their speeds add up. Videos from sites, streams, torrents and FTP don't use this": "সংযোগগুলো বাছাই করা নেটওয়ার্কে ভাগ হয়ে যায়, তাই তাদের গতি যোগ হয়। সাইটের ভিডিও, স্ট্রিম, টরেন্ট ও FTP এটি ব্যবহার করে না",
+  "Can use up mobile data": "মোবাইল ডেটা খরচ হতে পারে",
+  "Probably the same router as {name}: together they are no faster": "সম্ভবত {name}-এর একই রাউটার: একসঙ্গে ব্যবহার করলেও গতি বাড়ে না",
+  "Nothing chosen yet: the system decides, as for other apps": "এখনও কিছু বাছাই করা হয়নি: অন্য অ্যাপের মতো সিস্টেম ঠিক করবে",
+  "Downloads through the chosen networks go around your VPN": "বাছাই করা নেটওয়ার্কের ডাউনলোড আপনার VPN-এর বাইরে দিয়ে যায়",
+  "Sites that use the proxy don't use the chosen networks": "যেসব সাইট প্রক্সি ব্যবহার করে, সেগুলো বাছাই করা নেটওয়ার্ক ব্যবহার করে না",
+  "Not connected": "সংযুক্ত নয়",
+  "Not responding": "সাড়া দিচ্ছে না",
   "Empty = a current Chrome user agent": "খালি রাখলে বর্তমান Chrome-এর ইউজার এজেন্ট ব্যবহার করা হবে",
   "Torrents": "টরেন্ট",
   "Extra trackers": "অতিরিক্ত ট্র্যাকার",

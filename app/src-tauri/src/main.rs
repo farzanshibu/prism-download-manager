@@ -348,6 +348,7 @@ fn main() {
             commands::import_settings,
             commands::export_diagnostics,
             commands::tool_status,
+            commands::list_networks,
             commands::ensure_tools,
             commands::update_ytdlp,
             commands::integration_status,

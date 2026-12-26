@@ -19,6 +19,10 @@
     "one": "+ {count} اتصال دیگر",
     "other": "+ {count} اتصال دیگر"
   },
+  "{count} connections": {
+    "one": "{count} اتصال",
+    "other": "{count} اتصال"
+  },
   "Current speed {speed}": "سرعت فعلی {speed}",
   "Minimize": "کوچک کردن",
   "Could not resume": "ادامه دادن ناموفق بود",
@@ -555,6 +559,16 @@
   "Connections per server": "اتصالات برای هر سرور",
   "0 = no limit; Prism also learns limits servers enforce": "0 = نامحدود؛ Prism محدودیت‌های اعمال‌شده توسط سرورها را نیز تشخیص می‌دهد",
   "User agent": "عامل کاربری",
+  "Networks": "شبکه‌ها",
+  "Choose the networks for downloads": "انتخاب شبکه‌ها برای دانلود",
+  "Connections are spread over the chosen networks, so their speeds add up. Videos from sites, streams, torrents and FTP don't use this": "اتصال‌ها بین شبکه‌های انتخاب‌شده پخش می‌شوند و سرعتشان جمع می‌شود. ویدیوی سایت‌ها، استریم‌ها، تورنت و FTP از این استفاده نمی‌کنند",
+  "Can use up mobile data": "ممکن است دادهٔ تلفن همراه را مصرف کند",
+  "Probably the same router as {name}: together they are no faster": "احتمالاً همان مسیریاب {name} است: با هم سریع‌تر نیستند",
+  "Nothing chosen yet: the system decides, as for other apps": "هنوز چیزی انتخاب نشده: مانند برنامه‌های دیگر، سیستم تصمیم می‌گیرد",
+  "Downloads through the chosen networks go around your VPN": "دانلود از شبکه‌های انتخاب‌شده از VPN شما عبور نمی‌کند",
+  "Sites that use the proxy don't use the chosen networks": "سایت‌هایی که از پروکسی استفاده می‌کنند، از شبکه‌های انتخاب‌شده استفاده نمی‌کنند",
+  "Not connected": "متصل نیست",
+  "Not responding": "پاسخ نمی‌دهد",
   "Empty = a current Chrome user agent": "خالی = عامل کاربری نسخه فعلی Chrome",
   "Torrents": "تورنت‌ها",
   "Extra trackers": "ردیاب‌های اضافی",
