@@ -1,0 +1,41 @@
+name: Follow Prism's releases
+
+# Only in the fork: merges each new Prism release, tests it and tags it (scripts/fork/follow.sh).
+# When something needs a person, the run fails and GitHub sends the owner an email.
+on:
+  schedule:
+    - cron: "37 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: follow
+  cancel-in-progress: false
+
+jobs:
+  follow:
+    name: Merge, test and tag
+    if: github.repository != 'FortoGraphy/prism-download-manager'
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    permissions:
+      contents: read
+      # Starts the tests, and a build that didn't start.
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          # Stays set up for the pushes. No code of a release runs in this job.
+          ssh-key: ${{ secrets.SYNC_DEPLOY_KEY }}
+          persist-credentials: true
+      - name: Follow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          bash scripts/fork/follow.sh

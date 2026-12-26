@@ -1,3 +1,9 @@
+> [!NOTE]
+> This is a fork of [Prism](https://github.com/FortoGraphy/prism-download-manager) that can
+> download over several networks at once. It follows Prism's releases by itself and updates from
+> [its own](https://github.com/farzanshibu/prism-download-manager/releases/latest)
+> ([how](docs/FORK.md)).
+
 <p align="center">
   <img src="assets/brand/png/app-icon-256.png" width="120" alt="Prism">
 </p>
