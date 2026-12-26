@@ -16,6 +16,9 @@ use subtle::ConstantTimeEq;
 use crate::{Failure, Server, Shared};
 
 const COOKIE: &str = "prism_session";
+/// Over HTTPS. A name of its own: a page opened over HTTP can't replace a secure cookie, so with
+/// one name nobody could sign in there any more.
+const SECURE_COOKIE: &str = "prism_session_https";
 const SESSION: Duration = Duration::from_secs(30 * 24 * 3600);
 /// What a wrong password costs, for everyone who is trying: guessing is one after another.
 const PENALTY: Duration = Duration::from_secs(1);
@@ -116,21 +119,33 @@ impl Auth {
     }
 }
 
+fn is_https(headers: &HeaderMap) -> bool {
+    headers
+        .get("x-forwarded-proto")
+        .is_some_and(|v| v.as_bytes().eq_ignore_ascii_case(b"https"))
+}
+
 fn cookie(headers: &HeaderMap) -> Option<&str> {
+    let name = if is_https(headers) {
+        SECURE_COOKIE
+    } else {
+        COOKIE
+    };
     headers
         .get_all(header::COOKIE)
         .iter()
         .filter_map(|v| v.to_str().ok())
         .flat_map(|v| v.split(';'))
-        .find_map(|c| c.trim().strip_prefix(COOKIE)?.strip_prefix('='))
+        .find_map(|c| c.trim().strip_prefix(name)?.strip_prefix('='))
 }
 
 fn set_cookie(headers: &HeaderMap, token: &str, age: u64) -> String {
-    let https = headers
-        .get("x-forwarded-proto")
-        .is_some_and(|v| v.as_bytes().eq_ignore_ascii_case(b"https"));
-    let secure = if https { "; Secure" } else { "" };
-    format!("{COOKIE}={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={age}{secure}")
+    let (name, secure) = if is_https(headers) {
+        (SECURE_COOKIE, "; Secure")
+    } else {
+        (COOKIE, "")
+    };
+    format!("{name}={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={age}{secure}")
 }
 
 #[derive(serde::Deserialize)]
@@ -216,6 +231,17 @@ mod tests {
         assert!(!set_cookie(&headers, "t", 1).contains("Secure"));
         headers.insert("x-forwarded-proto", "https".parse().unwrap());
         assert!(set_cookie(&headers, "t", 1).ends_with("; Secure"));
+    }
+
+    #[test]
+    fn http_and_https_have_sessions_of_their_own() {
+        let mut headers = HeaderMap::new();
+        let both = "prism_session=plain; prism_session_https=secure";
+        headers.insert(header::COOKIE, both.parse().unwrap());
+        assert_eq!(cookie(&headers), Some("plain"));
+        headers.insert("x-forwarded-proto", "https".parse().unwrap());
+        assert_eq!(cookie(&headers), Some("secure"));
+        assert!(set_cookie(&headers, "t", 1).starts_with("prism_session_https=t;"));
     }
 
     #[test]
