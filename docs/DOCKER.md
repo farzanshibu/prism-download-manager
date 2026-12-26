@@ -26,6 +26,12 @@ docker logs prism   # shows the password made up at the first start
 **Update:** `docker compose pull && docker compose up -d`. Running downloads are saved and go on.
 `latest` is the newest version; `1.4` and `1.4.4` stay on theirs.
 
+## On umbrelOS
+
+In *App Store* › *⋯* › *Community App Stores* add
+`https://github.com/farzanshibu/umbrel-app-store`, then install *Prism* from it. Umbrel shows the
+password when you open the app. Files arrive in *Downloads › prism*.
+
 ## Settings
 
 | Variable | |

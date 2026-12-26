@@ -11,7 +11,8 @@ Prism's numbers and appear a few hours after Prism's.
    publishes the installers and `latest.json` on this fork's releases page.
 3. The tag also starts [`docker.yml`](../.github/workflows/docker.yml): the
    [image for servers](DOCKER.md). If it fails (Prism's core changed, and `server/` has to follow),
-   the app's release still comes out.
+   the app's release still comes out. The [store for umbrelOS](https://github.com/farzanshibu/umbrel-app-store)
+   looks for a new image every few hours by itself.
 4. **The app** reads that `latest.json` and offers the update. It installs only files signed
    with this fork's key.
 
