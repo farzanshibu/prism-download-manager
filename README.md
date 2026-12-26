@@ -60,6 +60,7 @@ others, get help with downloads, videos and torrents, and hear about new version
 | | |
 |---|---|
 | ⚡ **Up to 15× faster** | On servers that throttle each connection, Prism's multi-connection engine is up to 15× faster than a normal browser download ([benchmarks](#-benchmarks)). |
+| 🛜 **Several networks at once** | Cable, Wi-Fi and your phone's data together: Prism spreads a download's connections over the networks you choose, so their speeds add up (*Settings › Connection › Networks*). Unplug one and the download goes on over the others. |
 | 🔁 **Never start over** | Pause, close the laptop, lose power — Prism resumes exactly where it stopped and checks that the file on the server hasn't changed. |
 | 🌐 **Lives in your browser** | Chrome, Edge, Brave, Opera, Vivaldi and Firefox. Downloads jump into Prism in about a quarter of a second. |
 | 🎬 **Video & music** | YouTube and [1,800+ sites](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md): MP4 up to 8K/HDR or MP3 only, with subtitles, chapters and SponsorBlock. |
