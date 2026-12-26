@@ -12,6 +12,7 @@ mod cpu_env;
 mod dragged;
 mod i18n;
 mod integration;
+mod networks;
 mod packaged;
 mod send;
 mod sound;
@@ -347,8 +348,8 @@ fn main() {
             commands::export_settings,
             commands::import_settings,
             commands::export_diagnostics,
+            networks::list_networks,
             commands::tool_status,
-            commands::list_networks,
             commands::ensure_tools,
             commands::update_ytdlp,
             commands::integration_status,

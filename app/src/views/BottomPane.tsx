@@ -1,7 +1,8 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { IconButton } from "../components/IconButton";
 import { useItemDetails } from "../components/useItemDetails";
-import { ConnectionLanes, FileMap, NetworkChips, PeerLanes, PieceMap, SpeedChart } from "../components/Visuals";
+import { NetworkChips } from "../components/Networks";
+import { ConnectionLanes, FileMap, PeerLanes, PieceMap, SpeedChart } from "../components/Visuals";
 import { Icon } from "../design/icons";
 import { actions } from "../lib/actions";
 import { formatBytes, formatClock, formatDate, formatDuration, formatSpeed } from "../lib/format";

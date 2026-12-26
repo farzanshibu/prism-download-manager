@@ -965,12 +965,6 @@ pub async fn tool_status(core: State<'_, Core>) -> CmdResult<serde_json::Value> 
     Ok(core.tool_status().await)
 }
 
-/// The networks the computer is connected to (Settings › Connection).
-#[tauri::command]
-pub async fn list_networks(core: State<'_, Core>) -> CmdResult<Vec<NetworkInfo>> {
-    core.networks().await.map_err(err)
-}
-
 #[tauri::command]
 pub async fn ensure_tools(core: State<'_, Core>) -> CmdResult<serde_json::Value> {
     core.ensure_tools().await.map_err(|e| format!("{e:#}"))

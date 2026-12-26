@@ -110,40 +110,15 @@ export interface SegmentInfo {
   state: string;
 }
 
-export type NetworkKind = "wifi" | "ethernet" | "mobile" | "vpn" | "virtual" | "other";
-
-/** One of the computer's networks (Settings › Connection). */
-export interface NetworkInfo {
-  id: string;
-  name: string;
-  kind: NetworkKind;
-  /** The system's name for the adapter ("en0"). */
-  device: string;
-  address?: string | null;
-  /** A network before this one in the list that is most likely on the same router. */
-  sameAs?: string | null;
-}
-
-/** What a chosen network does for a running download. */
-export interface NetworkProgress {
-  id: string;
-  name: string;
-  kind: NetworkKind;
-  state: "ready" | "not_responding" | "not_connected";
-  downloaded: number;
-  speed: number;
-  connections: number;
-}
-
 export interface ItemDetails {
   item: DownloadItem;
+  /** The chosen networks a running download goes through (none = the system decides). */
+  networks?: import("./networks").NetworkProgress[];
   segments: SegmentInfo[];
   progress?: Progress | null;
   speedHistory: number[];
   /** A running torrent's pieces and peers (it has no segments). */
   torrent?: TorrentDetails | null;
-  /** The chosen networks a running download goes through (none = the system decides). */
-  networks?: NetworkProgress[];
 }
 
 export interface TorrentPieces {
@@ -358,6 +333,7 @@ export interface Settings {
   };
   connection: {
     userAgent: string;
+    networks?: import("./networks").Networks;
     connectTimeoutSecs: number;
     readTimeoutSecs: number;
     httpVersion: "http1" | "auto" | "http3";
@@ -369,8 +345,6 @@ export interface Settings {
     torrentWatch?: string;
     /** Torrents save their files without a folder of their own (#487). */
     torrentNoFolder?: boolean;
-    /** The networks downloads go through, all at once (#204). */
-    networks?: { enabled: boolean; chosen: { id: string; name: string; kind: NetworkKind }[] };
   };
   proxy: {
     mode: "none" | "system" | "http" | "socks5";

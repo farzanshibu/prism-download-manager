@@ -14,7 +14,6 @@ import type {
   GrabberConfig,
   GrabberProject,
   ItemDetails,
-  NetworkInfo,
   PostAction,
   Queue,
   Settings,
@@ -338,7 +337,7 @@ export const api = {
   importSettings: (path: string) => invoke<Settings>("import_settings", { path }),
   exportDiagnostics: (path: string) => invoke<void>("export_diagnostics", { path }),
 
-  listNetworks: () => invoke<NetworkInfo[]>("list_networks"),
+  listNetworks: () => invoke<import("./networks").NetworkInfo[]>("list_networks"),
   toolStatus: () => invoke<ToolStatus>("tool_status"),
   ensureTools: () => invoke<ToolStatus>("ensure_tools"),
   updateYtdlp: () => invoke<unknown>("update_ytdlp"),

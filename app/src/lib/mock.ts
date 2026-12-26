@@ -1,6 +1,7 @@
 // In-memory demo backend used when the UI runs outside Tauri (browser dev server,
 // design review, marketing screenshots). It simulates downloads with live progress.
 
+import { demoNetworks, NETWORKS } from "./networksDemo";
 import type { MediaFile, MediaJob, MediaRequest, MediaTarget, ShrinkPlan } from "./media";
 import type {
   BatchInfo,
@@ -13,7 +14,6 @@ import type {
   DownloadItem,
   GrabberProject,
   ItemDetails,
-  NetworkInfo,
   Progress,
   Queue,
   SegmentInfo,
@@ -171,7 +171,7 @@ const settings: Settings = {
   appearance: { theme: (demoParam("theme") as "dark" | "light" | null) ?? "system", accent: "prism", density: demoParam("density") === "compact" ? "compact" : "comfortable", motion: "system", reduceTransparency: false, windowMaterial: false, lightweight: demoParam("lightweight") === "1", visibleColumns: ["name", "size", "status", "progress", "speed", "eta", "added"], compactView: demoParam("compact") === "1", showCategories: true },
   downloads: { defaultDir: "C:\\Users\\you\\Downloads", useCategoryFolders: true, defaultConnections: 8, maxConnections: 32, conflict: "ask", maxRetries: 20, maxSimultaneous: 0, speedLimit: 5 * MB, speedLimiterEnabled: false, verifyChecksums: true, autoStart: true, useServerTimestamp: false, markOfTheWeb: true, openWhenFinished: false, openTypes: ["pdf"], secondaryAction: { type: "later" } },
   archives: { autoExtract: false, deleteAfter: false, passwords: [] },
-  connection: { userAgent: "", connectTimeoutSecs: 15, readTimeoutSecs: 30, httpVersion: "http1", maxConnectionsPerHost: 0, networks: { enabled: false, chosen: [] } },
+  connection: { userAgent: "", connectTimeoutSecs: 15, readTimeoutSecs: 30, httpVersion: "http1", maxConnectionsPerHost: 0 },
   proxy: { mode: "system", address: "", username: "", password: "", bypass: [], torrents: false },
   capture: { enabled: true, extensions: ["zip", "rar", "7z", "exe", "msi", "iso", "mp4", "mkv", "mp3", "pdf"], mimeTypes: ["application/octet-stream"], excludedSites: ["*.update.microsoft.com"], minSizeKb: 0, bypassKey: "alt", holdToCapture: false, videoButton: true, videoMinDurationSecs: 0 },
   sounds: { enabled: true, onComplete: true, onFailed: true, onQueueDone: true, volume: 0.6, completeSound: "classic", customComplete: "", customFailed: "", customQueue: "" },
@@ -472,27 +472,11 @@ function details(id: string): ItemDetails | null {
   const segs = (segState[id] ??= makeSegments(item));
   return {
     item,
+    networks: demoNetworks(item, segs, settings),
     segments: segs,
     progress: null,
     speedHistory: history[id] ?? [],
-    networks: item.status === "downloading" ? demoNetworks(segs) : [],
   };
-}
-
-const NETWORKS: NetworkInfo[] = [
-  { id: "eth", name: "Ethernet", kind: "ethernet", device: "Ethernet", address: "192.168.1.20", sameAs: null },
-  { id: "wifi", name: "Wi-Fi", kind: "wifi", device: "Wi-Fi", address: "192.168.1.34", sameAs: "eth" },
-  { id: "phone", name: "Apple Mobile Device Ethernet", kind: "mobile", device: "Ethernet 3", address: "172.20.10.2", sameAs: null },
-];
-
-/** The demo's connections, dealt out over the chosen networks. */
-function demoNetworks(segs: SegmentInfo[]): ItemDetails["networks"] {
-  const { enabled, chosen } = settings.connection.networks ?? { enabled: false, chosen: [] };
-  if (!enabled) return [];
-  return chosen.map((n, i) => {
-    const own = segs.filter((s, k) => s.state === "active" && k % chosen.length === i);
-    return { ...n, state: "ready", downloaded: own.reduce((sum, s) => sum + s.pos - s.start, 0), speed: own.reduce((sum, s) => sum + s.speed, 0), connections: own.length };
-  });
 }
 
 

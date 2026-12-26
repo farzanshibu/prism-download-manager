@@ -100,54 +100,6 @@ async fn wait_paused(core: &Core, id: &str) -> DownloadItem {
     }
 }
 
-/// The networks chosen in the settings reach a download, also one that is running, and the details
-/// show them. One that isn't connected doesn't stop it.
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn chosen_networks_reach_new_and_running_downloads() {
-    let server = TestServer::start(ServerConfig::default()).await.unwrap();
-    let tmp = tempfile::tempdir().unwrap();
-    let core = core_in(tmp.path()).await;
-    let mut rx = core.subscribe();
-    let choose = |enabled: bool, id: &str| {
-        core.update_settings(&serde_json::json!({"connection": {"networks": {
-            "enabled": enabled,
-            "chosen": [{"id": id, "name": "Phone", "kind": "mobile"}],
-        }}}))
-        .unwrap();
-    };
-    choose(true, "not-here");
-    let size = 24 << 20;
-    let url = server.url(&format!("/file/data.bin?size={size}&seed=11&throttle=1M"));
-    let items = core
-        .add_items(
-            vec![NewItem {
-                url,
-                ..Default::default()
-            }],
-            StartMode::Now,
-        )
-        .unwrap();
-    let id = &items[0].id;
-    wait_downloaded(&core, id, 1 << 20).await;
-    let networks = || core.item_details(id).unwrap().networks;
-    assert_eq!(networks().len(), 1);
-    assert_eq!(networks()[0].id, "not-here");
-    assert_eq!(networks()[0].name, "Phone");
-    assert_eq!(
-        networks()[0].state,
-        prism_engine::NetworkState::NotConnected
-    );
-
-    choose(true, "another");
-    assert_eq!(networks()[0].id, "another");
-    choose(false, "another");
-    assert!(networks().is_empty());
-
-    let path = wait_completed(&mut rx, id).await;
-    assert_eq!(sha256_file(&path), expected_sha256(11, size));
-    assert!(networks().is_empty());
-}
-
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn add_download_and_verify_content() {
     let server = TestServer::start(ServerConfig::default()).await.unwrap();

@@ -224,21 +224,6 @@ pub struct SegmentInfo {
     pub state: String,
 }
 
-/// One of the computer's networks, for Settings › Connection.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(rename_all = "camelCase")]
-pub struct NetworkInfo {
-    pub id: String,
-    pub name: String,
-    pub kind: prism_engine::NetworkKind,
-    /// The device name ("en0", "wlan0"), which tells two adapters of the same name apart.
-    pub device: String,
-    pub address: Option<String>,
-    /// The id of a network before this one in the list with the same local network: most likely
-    /// the same router, so together they are no faster.
-    pub same_as: Option<String>,
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct Category {

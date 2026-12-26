@@ -18,6 +18,7 @@ pub mod ipc;
 pub mod manager;
 pub mod media;
 pub mod model;
+pub mod networks;
 pub mod paths;
 pub mod platform;
 mod rt;
