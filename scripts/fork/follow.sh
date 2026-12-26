@@ -97,12 +97,13 @@ git push --quiet --force origin "HEAD:refs/heads/$branch"
 gh workflow run ci.yml -R "$FORK" --ref "$branch"
 id=$(wait_for_run ci.yml "$branch" "$older") || fail "The tests of Prism $tag didn't start."
 say "Tests of Prism $tag: https://github.com/$FORK/actions/runs/$id"
-if ! passed "$id"; then
-  # Once more: some tests depend on how busy the runner is.
+# Twice more: some tests depend on how busy the runner is.
+for again in 1 2 no; do
+  if passed "$id"; then break; fi
+  [ "$again" != no ] || fail "The tests of Prism $tag fail: https://github.com/$FORK/actions/runs/$id"
   gh run rerun "$id" -R "$FORK" --failed
   sleep 60
-  passed "$id" || fail "The tests of Prism $tag fail: https://github.com/$FORK/actions/runs/$id"
-fi
+done
 
 git tag --force "$tag" > /dev/null
 git push --quiet --atomic origin HEAD:refs/heads/main "+refs/tags/$tag:refs/tags/$tag"

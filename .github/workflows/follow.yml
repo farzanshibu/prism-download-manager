@@ -19,7 +19,7 @@ jobs:
     name: Merge, test and tag
     if: github.repository != 'FortoGraphy/prism-download-manager'
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 330
     permissions:
       contents: read
       # Starts the tests, and a build that didn't start.

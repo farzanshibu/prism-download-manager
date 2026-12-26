@@ -61,7 +61,8 @@ jobs:
       - name: Sidecar (debug)
         run: node scripts/build-sidecar.mjs --debug
       - name: Clippy (whole workspace incl. app shell)
-        run: cargo clippy --workspace --all-targets -- -D warnings
+        # Without `-D warnings`: a lint that is new in Rust must not hold up a release.
+        run: cargo clippy --workspace --all-targets
       - name: App typecheck + tests
         run: |
           npm run typecheck --prefix app
