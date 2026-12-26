@@ -120,19 +120,17 @@ async fn a_download_runs_on_both_networks() {
     let server = server().await;
     let dir = tempfile::tempdir().unwrap();
     let engine = Computer::with(&[("a", HERE), ("b", HERE)]).engine();
-    let url = format!("{}/file/f?size=12M&seed=3&throttle=2M", server.base_url());
+    let url = format!("{}/file/f?size=24M&seed=3&throttle=1M", server.base_url());
     let h = engine.start(request(&url, dir.path(), &["a", "b"]), None, Vec::new());
     let s = wait_until(&h, "both deliver", |s| {
-        s.networks.len() == 2 && s.networks.iter().all(|n| n.downloaded > MIB)
+        s.networks.len() == 2
+            && s.networks
+                .iter()
+                .all(|n| n.downloaded > MIB && n.connections == 3)
     })
     .await;
     assert!(s.networks.iter().all(|n| n.state == NetworkState::Ready));
-    assert!(
-        s.networks.iter().all(|n| n.connections == 3),
-        "{:?}",
-        s.networks
-    );
-    finished(&h, 3, 12 * MIB).await;
+    finished(&h, 3, 24 * MIB).await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -180,7 +178,7 @@ async fn a_network_the_server_refuses_is_left_out() {
         let dir = tempfile::tempdir().unwrap();
         let engine = Computer::with(&[("a", HERE), ("b", &second)]).engine();
         let url = format!(
-            "{}/file/f?size=8M&seed=6&throttle=2M&forbid_from={refused}",
+            "{}/file/f?size=24M&seed=6&throttle=1M&forbid_from={refused}",
             server.base_url()
         );
         let h = engine.start(request(&url, dir.path(), &["a", "b"]), None, Vec::new());
@@ -192,7 +190,7 @@ async fn a_network_the_server_refuses_is_left_out() {
         assert_eq!(s.networks[bad].state, NetworkState::NotResponding);
         assert_eq!(s.networks[bad].connections, 0);
         assert_eq!(s.target_connections, 6);
-        finished(&h, 6, 8 * MIB).await;
+        finished(&h, 6, 24 * MIB).await;
         assert!(
             engine.host_limits().is_empty(),
             "{:?}",
